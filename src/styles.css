@@ -1308,6 +1308,7 @@ button {
 .research-hero h1 {
   max-width: 900px;
   margin: 12px 0 18px;
+  color: #fff;
   font:
     700 clamp(2.7rem, 7vw, 5.5rem)/1 "Space Grotesk",
     sans-serif;
@@ -3133,6 +3134,11 @@ h4 {
 
 :root.dark-theme .vinc-page .vinc-need-link {
   border-left-color: var(--utn-warm-accent);
+}
+
+:root.dark-theme .vinc-page .vinc-service-kind {
+  background: #203b56;
+  color: #ffffff;
 }
 
 :root.dark-theme .vinc-page .vinc-service-link {

@@ -743,6 +743,10 @@ const GROUPS: ResearchGroup[] = [
       line-height: 1.35;
     }
 
+    :host-context(.dark-theme) .service-card-content h4 {
+      color: #ffffff;
+    }
+
     .service-card-block {
       margin: 0 0 1.25rem !important;
     }

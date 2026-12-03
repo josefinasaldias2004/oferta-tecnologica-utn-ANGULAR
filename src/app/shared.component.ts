@@ -1,7 +1,7 @@
 import { NgFor, NgIf } from '@angular/common';
 import { Component, Input, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -113,10 +113,38 @@ export class SearchBarComponent implements OnDestroy {
   }
 }
 
-@Component({ selector: 'utn-header', standalone: true, imports: [RouterLink, MatButtonModule, MatIconModule, MatToolbarModule], template: `
-<mat-toolbar class="topbar"><a routerLink="/" class="brand"><img src="/pagina-lea/assets/logo-UTN.svg" alt="Logo UTN"><span>UTN FRSN</span></a><div class="header-actions"><button mat-icon-button class="theme-toggle" type="button" (click)="toggleTheme()" [attr.aria-label]="isDark ? 'Activar modo claro' : 'Activar modo oscuro'"><mat-icon>{{ isDark ? 'dark_mode' : 'light_mode' }}</mat-icon></button></div></mat-toolbar>` })
+@Component({
+  selector: 'utn-header',
+  standalone: true,
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatToolbarModule],
+  template: `
+    <mat-toolbar class="topbar">
+      <a routerLink="/" class="brand" aria-label="UTN FRSN, ir a Inicio">
+        <img src="/assets/logo-utn.png" alt="Logo UTN">
+        <span>UTN FRSN</span>
+      </a>
+      <nav class="primary-nav" id="primary-navigation" aria-label="Navegación principal" [class.open]="isMenuOpen">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Inicio</a>
+        <a routerLink="/vinculacion" routerLinkActive="active" (click)="closeMenu()">Servicios tecnológicos</a>
+        <a routerLink="/investigacion" routerLinkActive="active" (click)="closeMenu()">Investigación</a>
+        <a routerLink="/lea" routerLinkActive="active" (click)="closeMenu()">LEA</a>
+        <a routerLink="/secretaria" routerLinkActive="active" (click)="closeMenu()">Extensión</a>
+        <a routerLink="/vinculacion" fragment="contacto" (click)="closeMenu()">Contacto</a>
+      </nav>
+      <div class="header-actions">
+        <button mat-icon-button class="menu-toggle" type="button" (click)="toggleMenu()" [attr.aria-expanded]="isMenuOpen" aria-controls="primary-navigation" [attr.aria-label]="isMenuOpen ? 'Cerrar menú' : 'Abrir menú'">
+          <mat-icon>{{ isMenuOpen ? 'close' : 'menu' }}</mat-icon>
+        </button>
+        <button mat-icon-button class="theme-toggle" type="button" (click)="toggleTheme()" [attr.aria-label]="isDark ? 'Activar modo claro' : 'Activar modo oscuro'">
+          <mat-icon>{{ isDark ? 'dark_mode' : 'light_mode' }}</mat-icon>
+        </button>
+      </div>
+    </mat-toolbar>
+  `
+})
 export class HeaderComponent {
   isDark = localStorage.getItem('utn-theme') === 'dark';
+  isMenuOpen = false;
 
   constructor() {
     document.documentElement.classList.toggle('dark-theme', this.isDark);
@@ -128,6 +156,13 @@ export class HeaderComponent {
     localStorage.setItem('utn-theme', this.isDark ? 'dark' : 'light');
   }
 
+  toggleMenu(): void {
+    this.isMenuOpen = !this.isMenuOpen;
+  }
+
+  closeMenu(): void {
+    this.isMenuOpen = false;
+  }
 }
 
 @Component({ selector: 'utn-footer', standalone: true, imports: [RouterLink], template: `<footer class="footer"><div class="footer-info"><strong>UTN Facultad Regional San Nicolás</strong><span>Colón 332, San Nicolás de los Arroyos</span><span>(03461) 421000</span></div><div class="footer-links"><a routerLink="/">Portada</a><a routerLink="/vinculacion">Servicios</a><a routerLink="/investigacion">Investigación</a><a routerLink="/vinculacion" fragment="contacto">Contacto</a></div></footer>` })

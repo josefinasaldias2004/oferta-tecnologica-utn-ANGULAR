@@ -19,6 +19,7 @@ interface VinculationServiceGroup {
   id: string;
   title: string;
   description: string;
+  category: string;
   services: VinculationServiceCard[];
 }
 
@@ -68,13 +69,30 @@ interface VinculationServiceGroup {
           <p>Explorá las propuestas por el tipo de desafío que querés resolver. Cada opción lleva a su información de detalle.</p>
         </div>
 
-        <section class="vinc-service-group" *ngFor="let group of serviceGroups" [id]="group.id">
+        <div class="service-catalog-controls">
+          <label class="service-catalog-search">
+            <span>Buscar por servicio, necesidad o especialidad</span>
+            <input [(ngModel)]="serviceQuery" type="search" placeholder="Ej.: ensayos, soldadura, automatización" aria-controls="servicios">
+          </label>
+          <div class="service-category-filters" role="group" aria-label="Filtrar servicios por tipo">
+            <button
+              *ngFor="let category of filterOptions"
+              type="button"
+              [class.selected]="selectedCategory === category"
+              [attr.aria-pressed]="selectedCategory === category"
+              (click)="selectedCategory = category"
+            >{{ category }}</button>
+          </div>
+          <p class="service-catalog-count" aria-live="polite">{{ visibleServiceCount() }} {{ visibleServiceCount() === 1 ? 'servicio encontrado' : 'servicios encontrados' }}</p>
+        </div>
+
+        <section class="vinc-service-group" *ngFor="let group of filteredServiceGroups()" [id]="group.id">
           <div class="vinc-group-heading">
             <h3>{{ group.title }}</h3>
             <p>{{ group.description }}</p>
           </div>
           <div class="vinc-service-grid">
-            <a class="vinc-service-item" *ngFor="let service of group.services" [routerLink]="service.route">
+            <a class="vinc-service-item" *ngFor="let service of matchingServices(group)" [routerLink]="service.route">
               <span class="vinc-service-kind">{{ service.kind }}</span>
               <img [src]="service.image.startsWith('http') ? service.image : '/vinculacion/assets/' + service.image" [alt]="service.imageAlt" loading="lazy">
               <h4>{{ service.title }}</h4>
@@ -83,6 +101,9 @@ interface VinculationServiceGroup {
             </a>
           </div>
         </section>
+        <p *ngIf="visibleServiceCount() === 0" class="service-catalog-empty" role="status">
+          No encontramos servicios con esos criterios. Probá otra palabra o seleccioná “Todos”.
+        </p>
 
       </section>
 
@@ -215,11 +236,15 @@ interface VinculationServiceGroup {
 })
 export class VinculacionHomeComponent {
   readonly generalEmail = 'vinculacionfrsn@frsn.utn.edu.ar';
+  readonly filterOptions = ['Todos', 'Servicios tecnológicos', 'Capacitación', 'Desarrollo e investigación', 'Municipios y energía'];
+  serviceQuery = '';
+  selectedCategory = 'Todos';
   readonly serviceGroups: VinculationServiceGroup[] = [
     {
       id: 'necesidad-operaciones',
       title: 'Mejorar procesos y resolver desafíos técnicos',
       description: 'Orientación, ingeniería aplicada y auditorías para necesidades operativas concretas.',
+      category: 'Servicios tecnológicos',
       services: [
         this.serviceCard('asesoramiento-tecnico', 'Servicio'),
         this.serviceCard('asistencia-tecnica', 'Servicio', undefined, undefined, 'asistencia-tecnica.jpg'),
@@ -230,6 +255,7 @@ export class VinculacionHomeComponent {
       id: 'necesidad-capacitacion',
       title: 'Capacitar y certificar equipos',
       description: 'Propuestas para actualizar conocimientos, formar personal y evaluar competencias.',
+      category: 'Capacitación',
       services: [
         this.serviceCard('capacitaciones-in-company', 'Capacitación'),
         {
@@ -245,6 +271,7 @@ export class VinculacionHomeComponent {
       id: 'necesidad-desarrollo',
       title: 'Desarrollar, transferir y evaluar soluciones',
       description: 'Centros y capacidades para proyectos, innovación, transformación digital y análisis especializados.',
+      category: 'Desarrollo e investigación',
       services: [
         this.serviceCard('citi', 'Centro'),
         {
@@ -265,6 +292,7 @@ export class VinculacionHomeComponent {
       id: 'necesidad-transicion-energetica',
       title: 'Planificar una transición energética local',
       description: 'Propuesta de asistencia técnica para municipios y comunas, con diagnóstico, capacitación y evaluación de energías renovables.',
+      category: 'Municipios y energía',
       services: [
         this.serviceCard('transicion-energetica-municipal', 'Propuesta municipal', '/vinculacion/transicion-energetica-municipal')
       ]
@@ -286,6 +314,40 @@ export class VinculacionHomeComponent {
 
   constructor(route: ActivatedRoute) {
     this.serviceContext = route.snapshot.queryParamMap.get('servicio') ?? '';
+  }
+
+  private normalizeSearch(value: string): string {
+    return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  matchingServices(group: VinculationServiceGroup): VinculationServiceCard[] {
+    const query = this.normalizeSearch(this.serviceQuery);
+    return group.services.filter((service) => {
+      if (!query) {
+        return true;
+      }
+
+      const searchableText = this.normalizeSearch([
+        service.title,
+        service.text,
+        service.kind,
+        service.slug,
+        group.title,
+        group.description
+      ].join(' '));
+      return searchableText.includes(query);
+    });
+  }
+
+  filteredServiceGroups(): VinculationServiceGroup[] {
+    return this.serviceGroups.filter((group) =>
+      (this.selectedCategory === 'Todos' || group.category === this.selectedCategory)
+      && this.matchingServices(group).length > 0
+    );
+  }
+
+  visibleServiceCount(): number {
+    return this.filteredServiceGroups().reduce((total, group) => total + this.matchingServices(group).length, 0);
   }
 
   private serviceCard(slug: string, kind: string, routeOverride?: string, textOverride?: string, imageOverride?: string): VinculationServiceCard {
